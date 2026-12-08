@@ -1,0 +1,1111 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>منصة تعلم التداول الذكية</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <style>
+    :root {
+      --bg: #0B0E14;
+      --card: #131822;
+      --card-elevated: #1A2232;
+      --border: #242E42;
+      --text: #F1F5F9;
+      --muted: #8B9BB4;
+      --green: #16C784;
+      --red: #EA3943;
+      --accent: #6366F1;
+      --accent-soft: rgba(99, 102, 241, 0.16);
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      padding-bottom: 32px;
+    }
+
+    .app { max-width: 720px; margin: 0 auto; padding: 12px; }
+
+    .topbar {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      background: var(--card); border: 1px solid var(--border); border-radius: 14px;
+      padding: 12px 14px; margin-bottom: 12px;
+    }
+
+    .brand h1 { margin: 0; font-size: 16px; font-weight: 700; }
+    .brand small { color: var(--muted); font-size: 11px; display: block; }
+
+    .badge {
+      font-size: 11px; padding: 4px 10px; border-radius: 999px;
+      background: var(--accent-soft); color: #A5B4FC; border: 1px solid rgba(99, 102, 241, 0.35);
+      white-space: nowrap;
+    }
+
+    .portfolio-grid {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 12px;
+    }
+
+    .stat {
+      background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 10px 12px;
+    }
+    .stat .label { font-size: 11px; color: var(--muted); }
+    .stat .val { font-size: 15px; font-weight: 700; margin-top: 2px; font-variant-numeric: tabular-nums; }
+    .pos { color: var(--green); }
+    .neg { color: var(--red); }
+
+    .card {
+      background: var(--card); border: 1px solid var(--border); border-radius: 14px;
+      padding: 12px; margin-bottom: 12px;
+    }
+
+    .asset-bar {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      flex-wrap: wrap; margin-bottom: 10px;
+    }
+
+    .asset-tabs { display: flex; gap: 6px; }
+    .asset-btn {
+      background: var(--card-elevated); color: var(--text); border: 1px solid var(--border);
+      border-radius: 10px; padding: 6px 12px; font-size: 13px; font-weight: 600; cursor: pointer;
+    }
+    .asset-btn.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+
+    .price-box { text-align: left; font-variant-numeric: tabular-nums; }
+    .live-price { font-size: 18px; font-weight: 800; }
+    .price-change { font-size: 12px; margin-right: 6px; }
+
+    .chart-controls {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      flex-wrap: wrap; margin-bottom: 8px; font-size: 12px;
+    }
+
+    .tf-group, .feed-actions { display: flex; gap: 5px; flex-wrap: wrap; }
+    .mini-btn {
+      background: var(--card-elevated); color: var(--muted); border: 1px solid var(--border);
+      border-radius: 8px; padding: 4px 9px; font-size: 11px; cursor: pointer; font-weight: 600;
+    }
+    .mini-btn.active { color: var(--text); border-color: var(--accent); background: var(--accent-soft); }
+
+    .ohlc-strip {
+      font-size: 11px; color: var(--muted); background: #0D1119; border: 1px solid var(--border);
+      border-radius: 8px; padding: 6px 10px; margin-bottom: 8px;
+      display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .legend-strip {
+      display: flex; gap: 12px; flex-wrap: wrap; font-size: 11px; color: var(--muted);
+      margin-bottom: 6px;
+    }
+    .leg-item { display: inline-flex; align-items: center; gap: 5px; }
+    .leg-dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+
+    canvas {
+      width: 100%; height: 290px; display: block; border-radius: 10px;
+      background: #0D1119; border: 1px solid var(--border); touch-action: none;
+    }
+
+    .order-type-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 10px; }
+    .field-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 10px; }
+    .field label { display: block; font-size: 11px; color: var(--muted); margin-bottom: 4px; }
+    .field input {
+      width: 100%; background: var(--card-elevated); color: var(--text);
+      border: 1px solid var(--border); border-radius: 10px; padding: 8px 10px; font-size: 13px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .presets { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-bottom: 10px; }
+    .preset-btn {
+      background: var(--card-elevated); color: var(--text); border: 1px solid var(--border);
+      border-radius: 8px; padding: 6px; font-size: 12px; font-weight: 600; cursor: pointer;
+    }
+
+    .trade-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .btn-buy {
+      background: var(--green); color: #052014; border: none; border-radius: 10px;
+      padding: 11px; font-size: 14px; font-weight: 800; cursor: pointer;
+    }
+    .btn-sell {
+      background: var(--red); color: #fff; border: none; border-radius: 10px;
+      padding: 11px; font-size: 14px; font-weight: 800; cursor: pointer;
+    }
+
+    .section-title {
+      display: flex; align-items: center; justify-content: space-between;
+      margin-bottom: 8px; font-size: 14px; font-weight: 700;
+    }
+
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 12px; font-variant-numeric: tabular-nums; }
+    th, td { padding: 8px 6px; border-bottom: 1px solid var(--border); text-align: right; white-space: nowrap; }
+    th { color: var(--muted); font-weight: 600; }
+
+    .btn-close-pos {
+      background: var(--card-elevated); color: var(--text); border: 1px solid var(--border);
+      border-radius: 7px; padding: 4px 8px; font-size: 11px; cursor: pointer;
+    }
+
+    .coach-box {
+      background: #0E1320; border: 1px solid rgba(99, 102, 241, 0.3);
+      border-radius: 12px; padding: 10px; font-size: 13px; white-space: pre-line; margin-bottom: 10px;
+    }
+
+    .setup-card {
+      background: var(--card-elevated); border: 1px dashed rgba(99, 102, 241, 0.5);
+      border-radius: 10px; padding: 10px; margin-bottom: 10px; font-size: 12px;
+    }
+
+    .chat-row { display: flex; gap: 8px; }
+    .chat-row input {
+      flex: 1; background: var(--card-elevated); color: var(--text);
+      border: 1px solid var(--border); border-radius: 10px; padding: 9px 12px; font-size: 13px;
+    }
+    .btn-ai {
+      background: var(--accent); color: #fff; border: none; border-radius: 10px;
+      padding: 9px 14px; font-size: 13px; font-weight: 700; cursor: pointer; white-space: nowrap;
+    }
+
+    .toast {
+      position: fixed; bottom: 14px; left: 50%; transform: translateX(-50%);
+      background: #1E293B; color: #F8FAFC; border: 1px solid #475569;
+      padding: 8px 14px; border-radius: 10px; font-size: 12px; z-index: 99;
+      opacity: 0; pointer-events: none; transition: opacity 0.2s;
+    }
+    .toast.show { opacity: 1; }
+    .empty { color: var(--muted); font-size: 12px; text-align: center; padding: 12px 0; }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="topbar">
+      <div class="brand">
+        <h1>منصة تعلم التداول الذكية</h1>
+        <small>محاكاة تعليمية بأموال وهمية ($10,000) + مؤشرات فنية وحجم تداول</small>
+      </div>
+      <span class="badge" id="modeBadge">وضع تدريبي آمن</span>
+    </div>
+
+    <div class="portfolio-grid">
+      <div class="stat">
+        <div class="label">إجمالي المحفظة</div>
+        <div class="val" id="totalEquity">$10,000.00</div>
+      </div>
+      <div class="stat">
+        <div class="label">الرصيد النقدي المتاح</div>
+        <div class="val" id="cashBalance">$10,000.00</div>
+      </div>
+      <div class="stat">
+        <div class="label">الربح / الخسارة (P&amp;L)</div>
+        <div class="val pos" id="totalPnl">+$0.00 (0.00%)</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="asset-bar">
+        <div class="asset-tabs" id="assetTabs">
+          <button class="asset-btn active" data-symbol="BTC">BTC</button>
+          <button class="asset-btn" data-symbol="ETH">ETH</button>
+          <button class="asset-btn" data-symbol="SOL">SOL</button>
+        </div>
+        <div class="price-box">
+          <span class="live-price" id="livePrice">$0.00</span>
+          <span class="price-change pos" id="priceChange">+0.00%</span>
+        </div>
+      </div>
+
+      <div class="chart-controls">
+        <div class="tf-group" id="tfGroup">
+          <button class="mini-btn active" data-tf="1H">1H</button>
+          <button class="mini-btn" data-tf="4H">4H</button>
+          <button class="mini-btn" data-tf="1D">1D</button>
+          <button class="mini-btn" data-tf="1W">1W</button>
+        </div>
+        <div class="feed-actions">
+          <button class="mini-btn active" id="chartStyleBtn">شموع</button>
+          <button class="mini-btn active" id="emaToggleBtn">EMA</button>
+          <button class="mini-btn" id="toggleFeedBtn">إيقاف التحديث</button>
+          <button class="mini-btn" id="manualTickBtn">تحديث نبضة</button>
+        </div>
+      </div>
+
+      <div class="legend-strip">
+        <span class="leg-item"><span class="leg-dot" style="background:#38BDF8;"></span>EMA 9</span>
+        <span class="leg-item"><span class="leg-dot" style="background:#F59E0B;"></span>EMA 21</span>
+        <span class="leg-item"><span class="leg-dot" style="background:#A855F7;"></span>RSI (14)</span>
+        <span class="leg-item" id="rsiReadout" style="margin-right:auto;font-variant-numeric:tabular-nums;">RSI: —</span>
+      </div>
+
+      <div class="ohlc-strip" id="ohlcStrip">
+        <span>الفتح: —</span>
+        <span>الأعلى: —</span>
+        <span>الأدنى: —</span>
+        <span>الإغلاق: —</span>
+        <span>الحجم: —</span>
+      </div>
+
+      <canvas id="chartCanvas" width="680" height="290"></canvas>
+    </div>
+
+    <div class="card">
+      <div class="section-title">
+        <span>تنفيذ صفقة افتراضية</span>
+        <button class="mini-btn" id="resetAccountBtn">إعادة ضبط $10,000</button>
+      </div>
+
+      <div class="order-type-row">
+        <button class="mini-btn active" data-order-type="market">أمر سوق (Market)</button>
+        <button class="mini-btn" data-order-type="limit">أمر محدد (Limit)</button>
+      </div>
+
+      <div class="field-grid">
+        <div class="field">
+          <label for="amountInput">قيمة الصفقة (USD)</label>
+          <input id="amountInput" type="number" min="10" step="10" value="1000" />
+        </div>
+        <div class="field" id="limitPriceField" style="display:none;">
+          <label for="limitPriceInput">سعر التنفيذ المحدد (USD)</label>
+          <input id="limitPriceInput" type="number" min="0.01" step="any" />
+        </div>
+      </div>
+
+      <div class="presets">
+        <button class="preset-btn" data-preset="250">$250</button>
+        <button class="preset-btn" data-preset="500">$500</button>
+        <button class="preset-btn" data-preset="1000">$1,000</button>
+        <button class="preset-btn" data-preset="2500">$2,500</button>
+      </div>
+
+      <div class="field-grid">
+        <div class="field">
+          <label for="slInput">وقف الخسارة (SL - اختياري)</label>
+          <input id="slInput" type="number" min="0" step="any" placeholder="مثال: 65000" />
+        </div>
+        <div class="field">
+          <label for="tpInput">جني الربح (TP - اختياري)</label>
+          <input id="tpInput" type="number" min="0" step="any" placeholder="مثال: 70000" />
+        </div>
+      </div>
+
+      <div class="trade-actions">
+        <button class="btn-buy" id="buyBtn">شراء (Buy)</button>
+        <button class="btn-sell" id="sellBtn">بيع (Sell)</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="section-title">
+        <span>المراكز المفتوحة</span>
+        <span id="openCountBadge" style="font-size:12px;color:var(--muted);">0 مركز</span>
+      </div>
+      <div class="table-wrap" id="positionsContainer"></div>
+    </div>
+
+    <div class="card">
+      <div class="section-title">
+        <span>سجل الصفقات والأوامر</span>
+        <span id="pendingCountBadge" style="font-size:12px;color:var(--muted);">0 أمر معلق</span>
+      </div>
+      <div class="table-wrap" id="historyContainer"></div>
+    </div>
+
+    <div class="card">
+      <div class="section-title">
+        <span>مدرب التداول الذكي (AI Coach)</span>
+        <button class="mini-btn" id="generateSetupBtn">توليد سيناريو تعليمي</button>
+      </div>
+
+      <div class="coach-box" id="coachOutput">
+        أهلاً بك في منصة تعلم التداول. اختر أصلًا، راقب حركة السعر مع المتوسطات المتحركة وحجم التداول، ثم اطلب تقييم محفظتك أو سيناريو تعليمي.
+      </div>
+
+      <div id="setupContainer"></div>
+
+      <div class="feed-actions" style="margin-bottom:10px;">
+        <button class="mini-btn" data-quick="قيّم محفظتي الحالية وأخبرني بنقاط القوة والمخاطر">سؤال سريع: تقييم المحفظة</button>
+        <button class="mini-btn" data-quick="كيف أحدد حجم الصفقة ووقف الخسارة بشكل منضبط؟">سؤال سريع: إدارة المخاطر</button>
+        <button class="mini-btn" data-quick="متى أتجنب الدخول في صفقة رغم تحرك السعر؟">سؤال سريع: متى أتجنب الدخول</button>
+      </div>
+
+      <div class="chat-row">
+        <input id="coachInput" type="text" placeholder="اسأل المدرب الذكي عن صفقتك أو إدارة المخاطر..." />
+        <button class="btn-ai" id="askCoachBtn">اسأل AI</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const INITIAL_CASH = 10000;
+    const STORAGE_KEY = "smart_trading_sim_v2";
+    const ASSETS = {
+      BTC: { name: "Bitcoin", base: 68500, vol: 0.0024, baseVol: 420 },
+      ETH: { name: "Ethereum", base: 2650, vol: 0.0028, baseVol: 1850 },
+      SOL: { name: "Solana", base: 155, vol: 0.0036, baseVol: 9400 }
+    };
+    const TF_MULTIPLIER = { "1H": 0.75, "4H": 1.15, "1D": 1.65, "1W": 2.4 };
+
+    let state = loadState();
+    let activeSymbol = "BTC";
+    let activeTf = "1H";
+    let orderType = "market";
+    let chartStyle = "candles";
+    let showEma = true;
+    let feedRunning = true;
+    let hoveredIdx = null;
+    let latestSetup = null;
+
+    function createInitialState() {
+      const markets = {};
+      for (const [sym, cfg] of Object.entries(ASSETS)) {
+        const candles = generateInitialCandles(cfg.base, cfg.vol, cfg.baseVol, 54);
+        const last = candles[candles.length - 1];
+        markets[sym] = {
+          price: last.close,
+          open24h: candles[0].open,
+          momentum: 0,
+          candles
+        };
+      }
+      return {
+        cash: INITIAL_CASH,
+        markets,
+        positions: [],
+        pendingOrders: [],
+        history: []
+      };
+    }
+
+    function generateInitialCandles(startPrice, vol, baseVol, count) {
+      const list = [];
+      let cur = startPrice;
+      let wave = 0;
+      const now = Date.now();
+      for (let i = count - 1; i >= 0; i--) {
+        wave = wave * 0.65 + (Math.random() - 0.49) * 0.8;
+        const open = cur;
+        const moveRatio = (wave * vol * 1.6) + ((Math.random() - 0.5) * vol * 1.1);
+        const close = Math.max(0.01, open * (1 + moveRatio));
+        const bodyHigh = Math.max(open, close);
+        const bodyLow = Math.min(open, close);
+        const range = Math.max(bodyHigh - bodyLow, open * vol * 0.35);
+        const high = bodyHigh + range * (0.25 + Math.random() * 0.75);
+        const low = Math.max(0.01, bodyLow - range * (0.25 + Math.random() * 0.75));
+        const volFactor = 0.55 + Math.min(2.6, Math.abs(moveRatio) / Math.max(0.0005, vol)) + Math.random() * 0.65;
+
+        list.push({
+          time: now - i * 60000,
+          open: roundPrice(open),
+          high: roundPrice(high),
+          low: roundPrice(low),
+          close: roundPrice(close),
+          volume: Math.round(baseVol * volFactor)
+        });
+        cur = close;
+      }
+      return list;
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return createInitialState();
+        const parsed = JSON.parse(raw);
+        if (!parsed.markets || !parsed.markets.BTC || !parsed.markets.BTC.candles[0]?.volume) {
+          return createInitialState();
+        }
+        return parsed;
+      } catch {
+        return createInitialState();
+      }
+    }
+
+    function saveState() {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch {}
+    }
+
+    function roundPrice(p) {
+      if (p >= 1000) return Math.round(p * 100) / 100;
+      if (p >= 10) return Math.round(p * 1000) / 1000;
+      return Math.round(p * 10000) / 10000;
+    }
+
+    function fmtUsd(v) {
+      const sign = v < 0 ? "-" : "";
+      return sign + "$" + Math.abs(v).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    }
+
+    function fmtPrice(p) {
+      return "$" + Number(p).toLocaleString("en-US", {
+        minimumFractionDigits: p < 10 ? 4 : 2,
+        maximumFractionDigits: p < 10 ? 4 : 2
+      });
+    }
+
+    function fmtVol(v) {
+      if (v >= 1000000) return (v / 1000000).toFixed(2) + "M";
+      if (v >= 1000) return (v / 1000).toFixed(1) + "K";
+      return String(Math.round(v));
+    }
+
+    function calcEMA(values, period) {
+      if (!values.length) return [];
+      const k = 2 / (period + 1);
+      const out = [values[0]];
+      for (let i = 1; i < values.length; i++) {
+        out.push(values[i] * k + out[i - 1] * (1 - k));
+      }
+      return out;
+    }
+
+    function calcRSI(closes, period = 14) {
+      const rsis = new Array(closes.length).fill(null);
+      if (closes.length <= period) return rsis;
+      let gains = 0, losses = 0;
+      for (let i = 1; i <= period; i++) {
+        const diff = closes[i] - closes[i - 1];
+        if (diff >= 0) gains += diff;
+        else losses += Math.abs(diff);
+      }
+      let avgGain = gains / period;
+      let avgLoss = losses / period;
+      rsis[period] = avgLoss === 0 ? 100 : 100 - (100 / (1 + avgGain / avgLoss));
+
+      for (let i = period + 1; i < closes.length; i++) {
+        const diff = closes[i] - closes[i - 1];
+        const g = diff > 0 ? diff : 0;
+        const l = diff < 0 ? Math.abs(diff) : 0;
+        avgGain = (avgGain * (period - 1) + g) / period;
+        avgLoss = (avgLoss * (period - 1) + l) / period;
+        rsis[i] = avgLoss === 0 ? 100 : 100 - (100 / (1 + avgGain / avgLoss));
+      }
+      return rsis;
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.classList.add("show");
+      clearTimeout(showToast._t);
+      showToast._t = setTimeout(() => el.classList.remove("show"), 2400);
+    }
+
+    function stepMarketTicks() {
+      const tfScale = TF_MULTIPLIER[activeTf] || 1;
+      for (const [sym, cfg] of Object.entries(ASSETS)) {
+        const m = state.markets[sym];
+        const candles = m.candles;
+        const last = candles[candles.length - 1];
+
+        m.momentum = (m.momentum || 0) * 0.72 + (Math.random() - 0.49) * 0.85;
+        const deltaPct = (m.momentum * cfg.vol * tfScale * 1.45) + ((Math.random() - 0.5) * cfg.vol * tfScale * 0.9);
+        const nextPrice = Math.max(0.01, roundPrice(m.price * (1 + deltaPct)));
+        m.price = nextPrice;
+
+        const tickVol = Math.round(cfg.baseVol * (0.12 + Math.random() * 0.35 + Math.abs(deltaPct) * 180));
+
+        if (Math.random() < 0.25) {
+          candles.push({
+            time: Date.now(),
+            open: last.close,
+            high: Math.max(last.close, nextPrice),
+            low: Math.min(last.close, nextPrice),
+            close: nextPrice,
+            volume: Math.max(cfg.baseVol * 0.4, tickVol * 2)
+          });
+          if (candles.length > 60) candles.shift();
+        } else {
+          last.close = nextPrice;
+          last.high = Math.max(last.high, nextPrice);
+          last.low = Math.min(last.low, nextPrice);
+          last.volume = (last.volume || cfg.baseVol) + tickVol;
+        }
+      }
+
+      processPendingOrders();
+      processStopsAndTargets();
+      saveState();
+      renderAll();
+    }
+
+    function processPendingOrders() {
+      const remaining = [];
+      for (const ord of state.pendingOrders) {
+        const curPrice = state.markets[ord.symbol].price;
+        const triggered = ord.side === "buy" ? curPrice <= ord.limitPrice : curPrice >= ord.limitPrice;
+        if (triggered) {
+          const ok = openPositionInternal(ord.side, ord.symbol, ord.usdAmount, curPrice, ord.sl, ord.tp, "أمر محدد منفّذ");
+          if (!ok) remaining.push(ord);
+        } else {
+          remaining.push(ord);
+        }
+      }
+      state.pendingOrders = remaining;
+    }
+
+    function processStopsAndTargets() {
+      const stillOpen = [];
+      for (const pos of state.positions) {
+        const price = state.markets[pos.symbol].price;
+        let closeReason = null;
+        if (pos.side === "buy") {
+          if (pos.sl && price <= pos.sl) closeReason = "وقف خسارة (SL)";
+          else if (pos.tp && price >= pos.tp) closeReason = "جني ربح (TP)";
+        } else {
+          if (pos.sl && price >= pos.sl) closeReason = "وقف خسارة (SL)";
+          else if (pos.tp && price <= pos.tp) closeReason = "جني ربح (TP)";
+        }
+        if (closeReason) {
+          closePositionInternal(pos.id, closeReason);
+        } else {
+          stillOpen.push(pos);
+        }
+      }
+      state.positions = stillOpen;
+    }
+
+    function openPositionInternal(side, symbol, usdAmount, execPrice, sl, tp, note) {
+      if (usdAmount <= 0) return false;
+      if (state.cash < usdAmount) {
+        showToast("الرصيد النقدي غير كافٍ لتنفيذ الصفقة");
+        return false;
+      }
+      state.cash = roundPrice(state.cash - usdAmount);
+      const qty = usdAmount / execPrice;
+      const pos = {
+        id: "POS-" + Date.now() + "-" + Math.floor(Math.random() * 1000),
+        symbol,
+        side,
+        usdAmount: roundPrice(usdAmount),
+        qty,
+        entryPrice: execPrice,
+        sl: sl || null,
+        tp: tp || null,
+        openedAt: new Date().toLocaleTimeString("ar-EG", { hour: "2-digit", minute: "2-digit" })
+      };
+      state.positions.push(pos);
+      state.history.unshift({
+        time: pos.openedAt,
+        symbol,
+        side,
+        type: note || "سوق",
+        price: execPrice,
+        usdAmount: pos.usdAmount,
+        pnl: null
+      });
+      if (state.history.length > 30) state.history.pop();
+      showToast(`${side === "buy" ? "شراء" : "بيع"} ${symbol} بقيمة $${usdAmount}`);
+      return true;
+    }
+
+    function calcUnrealizedPnl(pos) {
+      const cur = state.markets[pos.symbol].price;
+      return pos.side === "buy"
+        ? (cur - pos.entryPrice) * pos.qty
+        : (pos.entryPrice - cur) * pos.qty;
+    }
+
+    function closePositionInternal(posId, reason) {
+      const idx = state.positions.findIndex((p) => p.id === posId);
+      if (idx === -1) return;
+      const [pos] = state.positions.splice(idx, 1);
+      const pnl = calcUnrealizedPnl(pos);
+      const returned = Math.max(0, pos.usdAmount + pnl);
+      state.cash = roundPrice(state.cash + returned);
+      state.history.unshift({
+        time: new Date().toLocaleTimeString("ar-EG", { hour: "2-digit", minute: "2-digit" }),
+        symbol: pos.symbol,
+        side: pos.side === "buy" ? "sell" : "buy",
+        type: reason || "إغلاق",
+        price: state.markets[pos.symbol].price,
+        usdAmount: roundPrice(returned),
+        pnl: roundPrice(pnl)
+      });
+      if (state.history.length > 30) state.history.pop();
+      showToast(`إغلاق ${pos.symbol} (${reason || "يدوي"}): ${pnl >= 0 ? "+" : ""}${fmtUsd(pnl)}`);
+    }
+
+    function handleTradeClick(side) {
+      const amount = parseFloat(document.getElementById("amountInput").value);
+      const slVal = parseFloat(document.getElementById("slInput").value);
+      const tpVal = parseFloat(document.getElementById("tpInput").value);
+      const sl = Number.isFinite(slVal) && slVal > 0 ? slVal : null;
+      const tp = Number.isFinite(tpVal) && tpVal > 0 ? tpVal : null;
+      const curPrice = state.markets[activeSymbol].price;
+
+      if (!Number.isFinite(amount) || amount < 10) {
+        showToast("أدخل مبلغًا يبدأ من $10 على الأقل");
+        return;
+      }
+
+      if (orderType === "limit") {
+        const lp = parseFloat(document.getElementById("limitPriceInput").value);
+        if (!Number.isFinite(lp) || lp <= 0) {
+          showToast("أدخل سعر تنفيذ صحيح للأمر المحدد");
+          return;
+        }
+        if (state.cash < amount) {
+          showToast("الرصيد النقدي لا يغطي قيمة الأمر المحدد");
+          return;
+        }
+        state.pendingOrders.unshift({
+          id: "ORD-" + Date.now(),
+          symbol: activeSymbol,
+          side,
+          usdAmount: roundPrice(amount),
+          limitPrice: lp,
+          sl,
+          tp
+        });
+        saveState();
+        renderAll();
+        showToast(`تم تسجيل أمر ${side === "buy" ? "شراء" : "بيع"} محدد عند ${fmtPrice(lp)}`);
+        return;
+      }
+
+      openPositionInternal(side, activeSymbol, amount, curPrice, sl, tp, "سوق (Market)");
+      saveState();
+      renderAll();
+    }
+
+    function renderPortfolio() {
+      let unrealized = 0;
+      let lockedMargin = 0;
+      for (const pos of state.positions) {
+        unrealized += calcUnrealizedPnl(pos);
+        lockedMargin += pos.usdAmount;
+      }
+      const totalEquity = state.cash + lockedMargin + unrealized;
+      const netPnl = totalEquity - INITIAL_CASH;
+      const netPct = (netPnl / INITIAL_CASH) * 100;
+
+      document.getElementById("totalEquity").textContent = fmtUsd(totalEquity);
+      document.getElementById("cashBalance").textContent = fmtUsd(state.cash);
+
+      const pnlEl = document.getElementById("totalPnl");
+      pnlEl.textContent = `${netPnl >= 0 ? "+" : ""}${fmtUsd(netPnl)} (${netPnl >= 0 ? "+" : ""}${netPct.toFixed(2)}%)`;
+      pnlEl.className = "val " + (netPnl >= 0 ? "pos" : "neg");
+    }
+
+    function renderMarketHeader() {
+      const m = state.markets[activeSymbol];
+      const pct = ((m.price - m.open24h) / m.open24h) * 100;
+      document.getElementById("livePrice").textContent = fmtPrice(m.price);
+      const chgEl = document.getElementById("priceChange");
+      chgEl.textContent = `${pct >= 0 ? "+" : ""}${pct.toFixed(2)}%`;
+      chgEl.className = "price-change " + (pct >= 0 ? "pos" : "neg");
+    }
+
+    function renderChart() {
+      const canvas = document.getElementById("chartCanvas");
+      const ctx = canvas.getContext("2d");
+      const dpr = window.devicePixelRatio || 1;
+      const rect = canvas.getBoundingClientRect();
+      const w = Math.max(320, Math.floor(rect.width));
+      const h = Math.max(220, Math.floor(rect.height));
+      if (canvas.width !== w * dpr || canvas.height !== h * dpr) {
+        canvas.width = w * dpr;
+        canvas.height = h * dpr;
+      }
+      ctx.save();
+      ctx.scale(dpr, dpr);
+      ctx.clearRect(0, 0, w, h);
+
+      const candles = state.markets[activeSymbol].candles;
+      if (!candles.length) { ctx.restore(); return; }
+
+      const closes = candles.map((c) => c.close);
+      const ema9 = calcEMA(closes, 9);
+      const ema21 = calcEMA(closes, 21);
+      const rsiArr = calcRSI(closes, 14);
+
+      const pad = { top: 10, right: 54, bottom: 14, left: 8 };
+      const totalPlotH = h - pad.top - pad.bottom;
+      const priceH = totalPlotH * 0.58;
+      const volH = totalPlotH * 0.16;
+      const rsiH = totalPlotH * 0.20;
+      const volTop = pad.top + priceH + totalPlotH * 0.03;
+      const rsiTop = volTop + volH + totalPlotH * 0.03;
+
+      let minP = Infinity, maxP = -Infinity, maxVol = 1;
+      for (const c of candles) {
+        if (c.low < minP) minP = c.low;
+        if (c.high > maxP) maxP = c.high;
+        if ((c.volume || 0) > maxVol) maxVol = c.volume;
+      }
+      const span = Math.max(0.0001, maxP - minP);
+      minP -= span * 0.07;
+      maxP += span * 0.07;
+
+      const yPrice = (p) => pad.top + (1 - (p - minP) / (maxP - minP)) * priceH;
+      const plotW = w - pad.left - pad.right;
+      const stepX = plotW / candles.length;
+
+      // Price grid & labels
+      ctx.strokeStyle = "#182232";
+      ctx.lineWidth = 1;
+      ctx.fillStyle = "#8B9BB4";
+      ctx.font = "10px system-ui";
+      for (let i = 0; i <= 3; i++) {
+        const frac = i / 3;
+        const y = pad.top + frac * priceH;
+        const val = maxP - frac * (maxP - minP);
+        ctx.beginPath();
+        ctx.moveTo(pad.left, y);
+        ctx.lineTo(pad.left + plotW, y);
+        ctx.stroke();
+        ctx.fillText(val >= 100 ? val.toFixed(0) : val.toFixed(2), pad.left + plotW + 5, y + 3);
+      }
+
+      // Candles or Line + Volume bars
+      const bodyW = Math.max(3, Math.min(11, stepX * 0.62));
+      candles.forEach((c, idx) => {
+        const cx = pad.left + idx * stepX + stepX / 2;
+        const bull = c.close >= c.open;
+        const color = bull ? "#16C784" : "#EA3943";
+
+        if (chartStyle === "candles") {
+          ctx.strokeStyle = color;
+          ctx.lineWidth = 1.2;
+          ctx.beginPath();
+          ctx.moveTo(cx, yPrice(c.high));
+          ctx.lineTo(cx, yPrice(c.low));
+          ctx.stroke();
+
+          const yOpen = yPrice(c.open);
+          const yClose = yPrice(c.close);
+          ctx.fillStyle = color;
+          ctx.fillRect(cx - bodyW / 2, Math.min(yOpen, yClose), bodyW, Math.max(2, Math.abs(yClose - yOpen)));
+        }
+
+        const vh = Math.max(2, ((c.volume || 0) / maxVol) * volH);
+        ctx.fillStyle = bull ? "rgba(22, 199, 132, 0.35)" : "rgba(234, 57, 67, 0.35)";
+        ctx.fillRect(cx - bodyW / 2, volTop + volH - vh, bodyW, vh);
+      });
+
+      if (chartStyle === "line") {
+        ctx.beginPath();
+        candles.forEach((c, idx) => {
+          const x = pad.left + idx * stepX + stepX / 2;
+          const y = yPrice(c.close);
+          if (idx === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        });
+        ctx.strokeStyle = "#22D3EE";
+        ctx.lineWidth = 2;
+        ctx.stroke();
+      }
+
+      if (showEma) {
+        const drawLine = (arr, stroke) => {
+          ctx.beginPath();
+          arr.forEach((v, idx) => {
+            const x = pad.left + idx * stepX + stepX / 2;
+            const y = yPrice(v);
+            if (idx === 0) ctx.moveTo(x, y);
+            else ctx.lineTo(x, y);
+          });
+          ctx.strokeStyle = stroke;
+          ctx.lineWidth = 1.3;
+          ctx.stroke();
+        };
+        drawLine(ema9, "#38BDF8");
+        drawLine(ema21, "#F59E0B");
+      }
+
+      // Current price line
+      const lastCandle = candles[candles.length - 1];
+      const curY = yPrice(lastCandle.close);
+      const curBull = lastCandle.close >= lastCandle.open;
+      ctx.strokeStyle = curBull ? "rgba(22, 199, 132, 0.65)" : "rgba(234, 57, 67, 0.65)";
+      ctx.setLineDash([3, 3]);
+      ctx.beginPath();
+      ctx.moveTo(pad.left, curY);
+      ctx.lineTo(pad.left + plotW, curY);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      // RSI pane
+      ctx.strokeStyle = "#1E293B";
+      ctx.strokeRect(pad.left, rsiTop, plotW, rsiH);
+      const y70 = rsiTop + (1 - 0.7) * rsiH;
+      const y30 = rsiTop + (1 - 0.3) * rsiH;
+      ctx.strokeStyle = "rgba(148, 163, 184, 0.22)";
+      ctx.setLineDash([2, 3]);
+      ctx.beginPath();
+      ctx.moveTo(pad.left, y70); ctx.lineTo(pad.left + plotW, y70);
+      ctx.moveTo(pad.left, y30); ctx.lineTo(pad.left + plotW, y30);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.fillStyle = "#8B9BB4";
+      ctx.fillText("70", pad.left + plotW + 5, y70 + 3);
+      ctx.fillText("30", pad.left + plotW + 5, y30 + 3);
+
+      ctx.beginPath();
+      let startedRsi = false;
+      rsiArr.forEach((val, idx) => {
+        if (val === null) return;
+        const x = pad.left + idx * stepX + stepX / 2;
+        const y = rsiTop + (1 - val / 100) * rsiH;
+        if (!startedRsi) { ctx.moveTo(x, y); startedRsi = true; }
+        else ctx.lineTo(x, y);
+      });
+      ctx.strokeStyle = "#A855F7";
+      ctx.lineWidth = 1.4;
+      ctx.stroke();
+
+      const activeIdx = (hoveredIdx !== null && candles[hoveredIdx]) ? hoveredIdx : candles.length - 1;
+      const activeCandle = candles[activeIdx];
+      const activeRsi = rsiArr[activeIdx];
+
+      if (hoveredIdx !== null && candles[hoveredIdx]) {
+        const hx = pad.left + hoveredIdx * stepX + stepX / 2;
+        ctx.strokeStyle = "rgba(148, 163, 184, 0.45)";
+        ctx.setLineDash([4, 4]);
+        ctx.beginPath();
+        ctx.moveTo(hx, pad.top);
+        ctx.lineTo(hx, rsiTop + rsiH);
+        ctx.stroke();
+        ctx.setLineDash([]);
+      }
+
+      document.getElementById("rsiReadout").textContent =
+        activeRsi !== null && activeRsi !== undefined ? `RSI (14): ${activeRsi.toFixed(1)}` : "RSI (14): —";
+
+      document.getElementById("ohlcStrip").innerHTML =
+        `<span>الفتح: ${fmtPrice(activeCandle.open)}</span>` +
+        `<span>الأعلى: ${fmtPrice(activeCandle.high)}</span>` +
+        `<span>الأدنى: ${fmtPrice(activeCandle.low)}</span>` +
+        `<span>الإغلاق: ${fmtPrice(activeCandle.close)}</span>` +
+        `<span>الحجم: ${fmtVol(activeCandle.volume || 0)}</span>`;
+
+      ctx.restore();
+    }
+
+    function renderPositions() {
+      const box = document.getElementById("positionsContainer");
+      document.getElementById("openCountBadge").textContent = `${state.positions.length} مركز`;
+      if (!state.positions.length) {
+        box.innerHTML = `<div class="empty">لا توجد مراكز مفتوحة حاليًا. نفّذ صفقة شراء أو بيع للتدرب.</div>`;
+        return;
+      }
+      const rows = state.positions.map((p) => {
+        const pnl = calcUnrealizedPnl(p);
+        const cls = pnl >= 0 ? "pos" : "neg";
+        return `<tr>
+          <td><b>${p.symbol}</b> (${p.side === "buy" ? "شراء" : "بيع"})</td>
+          <td>$${p.usdAmount}</td>
+          <td>${fmtPrice(p.entryPrice)}</td>
+          <td class="${cls}">${pnl >= 0 ? "+" : ""}${fmtUsd(pnl)}</td>
+          <td><button class="btn-close-pos" data-close-id="${p.id}">إغلاق</button></td>
+        </tr>`;
+      }).join("");
+      box.innerHTML = `<table><thead><tr><th>الأصل</th><th>الحجم</th><th>الدخول</th><th>الربح/الخسارة</th><th>إجراء</th></tr></thead><tbody>${rows}</tbody></table>`;
+    }
+
+    function renderHistory() {
+      const box = document.getElementById("historyContainer");
+      document.getElementById("pendingCountBadge").textContent = `${state.pendingOrders.length} أمر معلق`;
+      if (!state.history.length && !state.pendingOrders.length) {
+        box.innerHTML = `<div class="empty">لا توجد صفقات مسجلة بعد.</div>`;
+        return;
+      }
+      const pendingHtml = state.pendingOrders.map((o) =>
+        `<tr><td>معلق</td><td><b>${o.symbol}</b> ${o.side === "buy" ? "شراء" : "بيع"}</td><td>محدد @ ${fmtPrice(o.limitPrice)}</td><td>$${o.usdAmount}</td><td>—</td></tr>`
+      ).join("");
+      const histHtml = state.history.slice(0, 10).map((h) => {
+        const pnlTxt = h.pnl === null || h.pnl === undefined
+          ? "—"
+          : `<span class="${h.pnl >= 0 ? "pos" : "neg"}">${h.pnl >= 0 ? "+" : ""}${fmtUsd(h.pnl)}</span>`;
+        return `<tr><td>${h.time}</td><td><b>${h.symbol}</b> ${h.side === "buy" ? "شراء" : "بيع"}</td><td>${h.type}</td><td>$${h.usdAmount}</td><td>${pnlTxt}</td></tr>`;
+      }).join("");
+      box.innerHTML = `<table><thead><tr><th>الوقت</th><th>العملية</th><th>النوع</th><th>القيمة</th><th>النتيجة</th></tr></thead><tbody>${pendingHtml}${histHtml}</tbody></table>`;
+    }
+
+    function generateEducationalSetup() {
+      const p = state.markets[activeSymbol].price;
+      const isBull = Math.random() >= 0.45;
+      const dirLabel = isBull ? "شراء تعليمي (Long)" : "بيع تعليمي (Short)";
+      const entry = roundPrice(p);
+      const sl = roundPrice(isBull ? p * 0.985 : p * 1.015);
+      const tp1 = roundPrice(isBull ? p * 1.02 : p * 0.98);
+      const tp2 = roundPrice(isBull ? p * 1.035 : p * 0.965);
+      const risk = Math.abs(entry - sl) || 1;
+      const reward = Math.abs(tp1 - entry);
+      const rr = (reward / risk).toFixed(2);
+
+      latestSetup = { symbol: activeSymbol, side: isBull ? "buy" : "sell", entry, sl, tp1 };
+      document.getElementById("setupContainer").innerHTML = `
+        <div class="setup-card">
+          <div><b>سيناريو تدريبي على ${activeSymbol}:</b> ${dirLabel}</div>
+          <div>الدخول: <b>${fmtPrice(entry)}</b> | الوقف (SL): <b>${fmtPrice(sl)}</b></div>
+          <div>الهدف الأول (TP1): <b>${fmtPrice(tp1)}</b> | الهدف الثاني (TP2): <b>${fmtPrice(tp2)}</b> | نسبة العائد للمخاطرة: <b>1:${rr}</b></div>
+          <div style="margin-top:8px;">
+            <button class="mini-btn active" id="applySetupBtn">تطبيق الدخول والوقف والهدف في نموذج الصفقة</button>
+          </div>
+        </div>
+      `;
+      document.getElementById("applySetupBtn").addEventListener("click", () => {
+        document.getElementById("slInput").value = latestSetup.sl;
+        document.getElementById("tpInput").value = latestSetup.tp1;
+        showToast(`تم تعبئة SL (${fmtPrice(latestSetup.sl)}) و TP (${fmtPrice(latestSetup.tp1)})`);
+      });
+    }
+
+    function buildCoachReply(question) {
+      const totalPosUsd = state.positions.reduce((s, p) => s + p.usdAmount, 0);
+      const equity = state.cash + totalPosUsd + state.positions.reduce((s, p) => s + calcUnrealizedPnl(p), 0);
+      const exposurePct = equity > 0 ? ((totalPosUsd / equity) * 100).toFixed(1) : "0.0";
+      const q = (question || "").trim();
+
+      if (q.includes("محفظ") || q.includes("تقييم")) {
+        return `تقييم محفظتك الحالية:\n• إجمالي المحفظة: ${fmtUsd(equity)} والرصيد النقدي المتاح: ${fmtUsd(state.cash)}.\n• نسبة رأس المال الموزع في المراكز المفتوحة: ${exposurePct}% عبر ${state.positions.length} صفقة.\n• نصيحة عملية: راقب تقاطع EMA 9 و EMA 21 مع حجم التداول لتأكيد الزخم قبل زيادة حجم المركز.`;
+      }
+      if (q.includes("مخاطر") || q.includes("وقف") || q.includes("حجم")) {
+        return `قاعدة إدارة المخاطر:\n• حدد خسارتك المحتملة بالدولار قبل الدخول (مثلاً 1% إلى 2% من المحفظة)، ثم احسب حجم الصفقة بناءً على المسافة بين سعر الدخول ووقف الخسارة.\n• تجنب تحريك وقف الخسارة للأسفل في صفقات الشراء لمجرد تفادي إغلاق الصفقة.`;
+      }
+      if (q.includes("أتجنب") || q.includes("دخول")) {
+        return `متى تتجنب الدخول؟\n• عند غياب مستوى إبطال واضح (وقف خسارة منطقي) أو عندما تكون نسبة العائد إلى المخاطرة أقل من 1:1.5.\n• عندما يكون RSI في منطقة متطرفة دون إشارة انعكاس أو حجم تداول يدعم الحركة.`;
+      }
+      return `توجيه تدريبي لـ ${activeSymbol} (السعر الحالي ${fmtPrice(state.markets[activeSymbol].price)}):\n• قارن حركة الشموع مع EMA 21 وحجم التداول أسفل الشارت، ولا تعتمد على مؤشر واحد فقط.`;
+    }
+
+    function renderAll() {
+      renderPortfolio();
+      renderMarketHeader();
+      renderChart();
+      renderPositions();
+      renderHistory();
+    }
+
+    document.getElementById("assetTabs").addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-symbol]");
+      if (!btn) return;
+      activeSymbol = btn.dataset.symbol;
+      document.querySelectorAll("#assetTabs .asset-btn").forEach((b) => b.classList.toggle("active", b === btn));
+      hoveredIdx = null;
+      renderAll();
+    });
+
+    document.getElementById("tfGroup").addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-tf]");
+      if (!btn) return;
+      activeTf = btn.dataset.tf;
+      document.querySelectorAll("#tfGroup .mini-btn").forEach((b) => b.classList.toggle("active", b === btn));
+      renderChart();
+    });
+
+    document.getElementById("chartStyleBtn").addEventListener("click", (e) => {
+      chartStyle = chartStyle === "candles" ? "line" : "candles";
+      e.target.textContent = chartStyle === "candles" ? "شموع" : "خطي";
+      renderChart();
+    });
+
+    document.getElementById("emaToggleBtn").addEventListener("click", (e) => {
+      showEma = !showEma;
+      e.target.classList.toggle("active", showEma);
+      renderChart();
+    });
+
+    document.getElementById("toggleFeedBtn").addEventListener("click", (e) => {
+      feedRunning = !feedRunning;
+      e.target.textContent = feedRunning ? "إيقاف التحديث" : "استئناف التحديث";
+      showToast(feedRunning ? "تم استئناف حركة الأسعار" : "تم إيقاف التحديث مؤقتًا");
+    });
+
+    document.getElementById("manualTickBtn").addEventListener("click", () => {
+      stepMarketTicks();
+      showToast("تم تحديث نبضة السوق");
+    });
+
+    document.querySelectorAll("[data-order-type]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        orderType = btn.dataset.orderType;
+        document.querySelectorAll("[data-order-type]").forEach((b) => b.classList.toggle("active", b === btn));
+        const limitField = document.getElementById("limitPriceField");
+        limitField.style.display = orderType === "limit" ? "block" : "none";
+        if (orderType === "limit" && !document.getElementById("limitPriceInput").value) {
+          document.getElementById("limitPriceInput").value = state.markets[activeSymbol].price;
+        }
+      });
+    });
+
+    document.querySelectorAll("[data-preset]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.getElementById("amountInput").value = btn.dataset.preset;
+      });
+    });
+
+    document.getElementById("buyBtn").addEventListener("click", () => handleTradeClick("buy"));
+    document.getElementById("sellBtn").addEventListener("click", () => handleTradeClick("sell"));
+
+    document.getElementById("positionsContainer").addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-close-id]");
+      if (!btn) return;
+      closePositionInternal(btn.dataset.closeId, "إغلاق يدوي");
+      saveState();
+      renderAll();
+    });
+
+    document.getElementById("resetAccountBtn").addEventListener("click", () => {
+      state = createInitialState();
+      latestSetup = null;
+      document.getElementById("setupContainer").innerHTML = "";
+      saveState();
+      renderAll();
+      showToast("تم إعادة ضبط المحفظة إلى $10,000");
+    });
+
+    document.getElementById("generateSetupBtn").addEventListener("click", generateEducationalSetup);
+
+    document.querySelectorAll("[data-quick]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const q = btn.dataset.quick;
+        document.getElementById("coachInput").value = q;
+        document.getElementById("coachOutput").textContent = buildCoachReply(q);
+      });
+    });
+
+    document.getElementById("askCoachBtn").addEventListener("click", () => {
+      const inp = document.getElementById("coachInput");
+      document.getElementById("coachOutput").textContent = buildCoachReply(inp.value);
+      inp.value = "";
+    });
+
+    const canvas = document.getElementById("chartCanvas");
+    canvas.addEventListener("mousemove", (e) => {
+      const candles = state.markets[activeSymbol].candles;
+      if (!candles.length) return;
+      const rect = canvas.getBoundingClientRect();
+      const x = e.clientX - rect.left;
+      const padLeft = 8, padRight = 54;
+      const plotW = Math.max(1, rect.width - padLeft - padRight);
+      const idx = Math.floor(((x - padLeft) / plotW) * candles.length);
+      hoveredIdx = idx >= 0 && idx < candles.length ? idx : null;
+      renderChart();
+    });
+    canvas.addEventListener("mouseleave", () => {
+      hoveredIdx = null;
+      renderChart();
+    });
+
+    if (window.Telegram && window.Telegram.WebApp) {
+      const tg = window.Telegram.WebApp;
+      tg.ready();
+      tg.expand();
+      document.getElementById("modeBadge").textContent = "Telegram Mini App";
+    }
+
+    renderAll();
+    setInterval(() => {
+      if (feedRunning) stepMarketTicks();
+    }, 2200);
+  </script>
+</body>
+</html>
